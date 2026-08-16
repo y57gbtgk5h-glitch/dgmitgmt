@@ -1,0 +1,2750 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width,
+               initial-scale=1.0,
+               maximum-scale=1.0,
+               user-scalable=no">
+
+<title>3桁数字 真下アルファベット検索</title>
+
+<!-- OCR -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 12px;
+
+    background: #07100d;
+    color: white;
+
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Helvetica Neue",
+        Arial,
+        sans-serif;
+}
+
+h1 {
+    text-align: center;
+    font-size: 21px;
+    margin: 5px 0 18px;
+}
+
+.section {
+    background: #0d1916;
+
+    border: 1px solid #29483e;
+
+    border-radius: 15px;
+
+    padding: 14px;
+
+    margin-bottom: 15px;
+}
+
+.title {
+    font-size: 18px;
+    font-weight: bold;
+
+    margin-bottom: 12px;
+}
+
+
+/* ========================================
+   説明
+======================================== */
+
+.description {
+    background: #10201b;
+
+    border: 1px solid #29483e;
+
+    border-radius: 14px;
+
+    padding: 13px;
+
+    font-size: 14px;
+
+    line-height: 1.6;
+
+    margin-bottom: 15px;
+}
+
+
+/* ========================================
+   数字入力
+======================================== */
+
+.targets {
+    display: grid;
+
+    grid-template-columns:
+        repeat(5, 1fr);
+
+    gap: 7px;
+}
+
+.target {
+    text-align: center;
+}
+
+.target label {
+    display: block;
+
+    font-size: 12px;
+
+    margin-bottom: 5px;
+}
+
+.target input {
+    width: 100%;
+
+    height: 48px;
+
+    background: #07100d;
+
+    color: white;
+
+    border: 2px solid #386b5a;
+
+    border-radius: 10px;
+
+    text-align: center;
+
+    font-size: 20px;
+
+    font-weight: bold;
+}
+
+.target input:focus {
+    outline: none;
+
+    border-color: #55c99d;
+}
+
+
+/* ========================================
+   写真追加ボタン
+======================================== */
+
+.add-buttons {
+    display: grid;
+
+    grid-template-columns:
+        1fr 1fr;
+
+    gap: 10px;
+}
+
+.add-btn {
+    height: 62px;
+
+    border: 0;
+
+    border-radius: 13px;
+
+    color: white;
+
+    font-size: 15px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.add-btn:active {
+    transform: scale(.97);
+}
+
+.camera-btn {
+    background: #16845f;
+}
+
+.file-btn {
+    background: #245f91;
+}
+
+
+/* ========================================
+   枚数
+======================================== */
+
+.photo-count {
+    text-align: center;
+
+    margin-top: 12px;
+
+    color: #83d9bc;
+
+    font-size: 14px;
+}
+
+
+/* ========================================
+   写真一覧
+======================================== */
+
+.photo-list {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, 1fr);
+
+    gap: 10px;
+
+    margin-top: 12px;
+}
+
+.photo-item {
+    position: relative;
+
+    overflow: hidden;
+
+    border-radius: 10px;
+
+    border: 1px solid #29483e;
+
+    background: black;
+}
+
+.photo-item img {
+    display: block;
+
+    width: 100%;
+
+    height: 140px;
+
+    object-fit: contain;
+
+    background: black;
+}
+
+.photo-number {
+    position: absolute;
+
+    top: 5px;
+    left: 5px;
+
+    background:
+        rgba(0,0,0,.75);
+
+    border-radius: 6px;
+
+    padding: 3px 7px;
+
+    font-size: 12px;
+}
+
+.delete-btn {
+    position: absolute;
+
+    right: 5px;
+    top: 5px;
+
+    width: 31px;
+    height: 31px;
+
+    border: 0;
+
+    border-radius: 50%;
+
+    background:
+        rgba(190,30,30,.9);
+
+    color: white;
+
+    font-size: 18px;
+}
+
+
+/* ========================================
+   カメラ
+======================================== */
+
+.camera-panel {
+    display: none;
+
+    position: fixed;
+
+    z-index: 9999;
+
+    left: 0;
+    top: 0;
+
+    width: 100vw;
+    height: 100vh;
+
+    background: black;
+}
+
+.camera-video {
+    width: 100%;
+    height: 100%;
+
+    object-fit: contain;
+}
+
+.camera-buttons {
+    position: absolute;
+
+    bottom: 25px;
+    left: 0;
+
+    width: 100%;
+
+    display: flex;
+
+    justify-content: center;
+
+    gap: 12px;
+}
+
+.camera-control {
+    height: 55px;
+
+    padding: 0 20px;
+
+    border: 0;
+
+    border-radius: 15px;
+
+    color: white;
+
+    font-size: 16px;
+
+    font-weight: bold;
+}
+
+.take-btn {
+    background: #16845f;
+}
+
+.close-btn {
+    background: #8d2b2b;
+}
+
+
+/* ========================================
+   検索
+======================================== */
+
+#searchButton {
+    display: block;
+
+    width: 100%;
+
+    height: 62px;
+
+    border: 0;
+
+    border-radius: 15px;
+
+    background: #22a879;
+
+    color: white;
+
+    font-size: 19px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+
+    margin-bottom: 13px;
+}
+
+#searchButton:active {
+    transform: scale(.98);
+}
+
+#searchButton:disabled {
+    opacity: .5;
+
+    cursor: default;
+}
+
+
+/* ========================================
+   ステータス
+======================================== */
+
+#status {
+    text-align: center;
+
+    min-height: 24px;
+
+    font-size: 14px;
+
+    margin-bottom: 8px;
+}
+
+.progress-background {
+    width: 100%;
+
+    height: 8px;
+
+    background: #1b2c27;
+
+    border-radius: 20px;
+
+    overflow: hidden;
+
+    margin-bottom: 15px;
+}
+
+#progress {
+    width: 0%;
+
+    height: 100%;
+
+    background: #42c995;
+
+    transition: width .2s;
+}
+
+
+/* ========================================
+   結果
+======================================== */
+
+.result {
+    background: #0b1713;
+
+    border: 1px solid #2b5144;
+
+    border-radius: 13px;
+
+    padding: 14px;
+
+    margin-bottom: 10px;
+}
+
+.result-number {
+    font-size: 24px;
+
+    font-weight: bold;
+}
+
+.arrow {
+    margin: 0 9px;
+
+    opacity: .7;
+}
+
+.result-letter {
+    color: #70e5b7;
+
+    font-size: 32px;
+
+    font-weight: bold;
+}
+
+.not-found {
+    color: #ffaaaa;
+
+    font-weight: bold;
+
+    margin-top: 5px;
+}
+
+.small {
+    font-size: 12px;
+
+    opacity: .65;
+
+    margin-top: 6px;
+}
+
+
+/* ========================================
+   エラー
+======================================== */
+
+.error {
+    background: #351313;
+
+    border: 1px solid #7d3232;
+
+    color: #ffb7b7;
+
+    padding: 12px;
+
+    border-radius: 10px;
+
+    margin-top: 10px;
+
+    font-size: 13px;
+
+    word-break: break-word;
+}
+
+
+/* ========================================
+   スマホ
+======================================== */
+
+@media (max-width: 600px) {
+
+    .targets {
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+    .photo-list {
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+}
+
+</style>
+</head>
+
+
+<body>
+
+
+<h1>
+    🔎 3桁数字 → 真下のアルファベット検索
+</h1>
+
+
+<div class="description">
+
+写真の中にある3桁の数字を探して、
+その数字の<strong>真下にあるアルファベット</strong>を
+判定します。
+
+<br>
+
+写真は最大10枚までまとめて追加できます。
+
+</div>
+
+
+<!-- ==========================================
+     数字
+========================================== -->
+
+<div class="section">
+
+    <div class="title">
+        ① 探したい3桁の数字
+    </div>
+
+
+    <div class="targets">
+
+        <div class="target">
+            <label>数字1</label>
+
+            <input
+                class="target-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="3"
+                placeholder="405">
+        </div>
+
+
+        <div class="target">
+            <label>数字2</label>
+
+            <input
+                class="target-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="3"
+                placeholder="178">
+        </div>
+
+
+        <div class="target">
+            <label>数字3</label>
+
+            <input
+                class="target-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="3"
+                placeholder="386">
+        </div>
+
+
+        <div class="target">
+            <label>数字4</label>
+
+            <input
+                class="target-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="3"
+                placeholder="398">
+        </div>
+
+
+        <div class="target">
+            <label>数字5</label>
+
+            <input
+                class="target-input"
+                type="text"
+                inputmode="numeric"
+                maxlength="3"
+                placeholder="230">
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ==========================================
+     写真
+========================================== -->
+
+<div class="section">
+
+    <div class="title">
+        ② 写真を追加
+    </div>
+
+
+    <div class="add-buttons">
+
+        <button
+            type="button"
+            id="cameraButton"
+            class="add-btn camera-btn">
+
+            📷 カメラを開く
+
+        </button>
+
+
+        <button
+            type="button"
+            id="fileButton"
+            class="add-btn file-btn">
+
+            🖼️ 写真・ファイルから追加
+
+        </button>
+
+    </div>
+
+
+    <!--
+        ここが重要。
+
+        multiple により複数画像を
+        一度に選択できる。
+    -->
+
+    <input
+        id="fileInput"
+        type="file"
+        accept="image/*"
+        multiple
+        style="display:none;">
+
+
+    <div class="photo-count">
+
+        <span id="photoCount">0</span>
+        / 10 枚
+
+    </div>
+
+
+    <div
+        id="photoList"
+        class="photo-list">
+    </div>
+
+</div>
+
+
+<!-- ==========================================
+     カメラ画面
+========================================== -->
+
+<div
+    id="cameraPanel"
+    class="camera-panel">
+
+
+    <video
+        id="cameraVideo"
+        class="camera-video"
+        autoplay
+        playsinline>
+    </video>
+
+
+    <canvas
+        id="cameraCanvas"
+        style="display:none;">
+    </canvas>
+
+
+    <div class="camera-buttons">
+
+        <button
+            type="button"
+            id="takeButton"
+            class="camera-control take-btn">
+
+            📸 撮影して追加
+
+        </button>
+
+
+        <button
+            type="button"
+            id="closeButton"
+            class="camera-control close-btn">
+
+            ✕ 閉じる
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ==========================================
+     検索
+========================================== -->
+
+<button
+    type="button"
+    id="searchButton">
+
+    🔎 検索開始
+
+</button>
+
+
+<div id="status">
+    準備完了
+</div>
+
+
+<div class="progress-background">
+
+    <div id="progress"></div>
+
+</div>
+
+
+<!-- ==========================================
+     結果
+========================================== -->
+
+<div class="section">
+
+    <div class="title">
+        ③ 検索結果
+    </div>
+
+
+    <div id="results">
+
+        まだ検索していません。
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+/* ==================================================
+   基本設定
+================================================== */
+
+const MAX_IMAGES = 10;
+
+const MAX_IMAGE_SIZE = 1800;
+
+
+/*
+   数字の横方向許容範囲
+*/
+
+const X_TOLERANCE_RATIO = 0.75;
+
+
+/*
+   数字から下方向に
+   探す最大距離
+*/
+
+const MAX_VERTICAL_DISTANCE_RATIO = 7;
+
+
+/* ==================================================
+   DOM
+================================================== */
+
+const targetInputs =
+    Array.from(
+        document.querySelectorAll(
+            ".target-input"
+        )
+    );
+
+
+const cameraButton =
+    document.getElementById(
+        "cameraButton"
+    );
+
+
+const fileButton =
+    document.getElementById(
+        "fileButton"
+    );
+
+
+const fileInput =
+    document.getElementById(
+        "fileInput"
+    );
+
+
+const photoList =
+    document.getElementById(
+        "photoList"
+    );
+
+
+const photoCount =
+    document.getElementById(
+        "photoCount"
+    );
+
+
+const searchButton =
+    document.getElementById(
+        "searchButton"
+    );
+
+
+const status =
+    document.getElementById(
+        "status"
+    );
+
+
+const progress =
+    document.getElementById(
+        "progress"
+    );
+
+
+const results =
+    document.getElementById(
+        "results"
+    );
+
+
+/* ==================================================
+   写真データ
+================================================== */
+
+let photos = [];
+
+
+/* ==================================================
+   ファイル追加
+================================================== */
+
+function addImages(fileList) {
+
+    const files =
+        Array.from(fileList || []);
+
+
+    if (files.length === 0) {
+        return;
+    }
+
+
+    let added = 0;
+
+
+    for (const file of files) {
+
+        if (
+            !file.type ||
+            !file.type.startsWith(
+                "image/"
+            )
+        ) {
+
+            continue;
+
+        }
+
+
+        if (
+            photos.length >=
+            MAX_IMAGES
+        ) {
+
+            break;
+
+        }
+
+
+        /*
+           同じ画像の重複を防ぐ
+        */
+
+        const duplicate =
+            photos.some(
+                item =>
+                    item.name ===
+                    file.name &&
+                    item.size ===
+                    file.size &&
+                    item.lastModified ===
+                    file.lastModified
+            );
+
+
+        if (duplicate) {
+            continue;
+        }
+
+
+        photos.push({
+
+            file: file,
+
+            name: file.name,
+
+            size: file.size,
+
+            lastModified:
+                file.lastModified
+
+        });
+
+
+        added++;
+
+    }
+
+
+    renderPhotos();
+
+
+    if (
+        photos.length >= MAX_IMAGES
+    ) {
+
+        status.textContent =
+            "最大10枚まで追加しました。";
+
+    } else {
+
+        status.textContent =
+            `${added}枚追加しました。`;
+
+    }
+
+}
+
+
+/* ==================================================
+   写真表示
+================================================== */
+
+function renderPhotos() {
+
+    photoList.innerHTML = "";
+
+
+    photoCount.textContent =
+        photos.length;
+
+
+    photos.forEach(
+        (photo, index) => {
+
+            const item =
+                document.createElement(
+                    "div"
+                );
+
+
+            item.className =
+                "photo-item";
+
+
+            const img =
+                document.createElement(
+                    "img"
+                );
+
+
+            const url =
+                URL.createObjectURL(
+                    photo.file
+                );
+
+
+            img.src = url;
+
+
+            img.onload = () => {
+
+                URL.revokeObjectURL(
+                    url
+                );
+
+            };
+
+
+            const number =
+                document.createElement(
+                    "div"
+                );
+
+
+            number.className =
+                "photo-number";
+
+
+            number.textContent =
+                `写真 ${index + 1}`;
+
+
+            const deleteButton =
+                document.createElement(
+                    "button"
+                );
+
+
+            deleteButton.type =
+                "button";
+
+
+            deleteButton.className =
+                "delete-btn";
+
+
+            deleteButton.textContent =
+                "×";
+
+
+            deleteButton.addEventListener(
+                "click",
+                () => {
+
+                    photos.splice(
+                        index,
+                        1
+                    );
+
+                    renderPhotos();
+
+                }
+            );
+
+
+            item.appendChild(img);
+
+            item.appendChild(
+                number
+            );
+
+            item.appendChild(
+                deleteButton
+            );
+
+
+            photoList.appendChild(
+                item
+            );
+
+        }
+    );
+
+}
+
+
+/* ==================================================
+   「写真・ファイル」ボタン
+================================================== */
+
+fileButton.addEventListener(
+    "click",
+    () => {
+
+        fileInput.click();
+
+    }
+);
+
+
+/* ==================================================
+   ファイル選択
+================================================== */
+
+fileInput.addEventListener(
+    "change",
+    event => {
+
+        addImages(
+            event.target.files
+        );
+
+
+        /*
+           同じ写真をもう一度選択
+           できるようにする
+        */
+
+        event.target.value = "";
+
+    }
+);
+
+
+/* ==================================================
+   数字入力
+================================================== */
+
+targetInputs.forEach(
+    input => {
+
+        input.addEventListener(
+            "input",
+            () => {
+
+                input.value =
+                    input.value
+                    .replace(
+                        /[^0-9]/g,
+                        ""
+                    );
+
+            }
+        );
+
+    }
+);
+
+
+/* ==================================================
+   カメラ
+================================================== */
+
+const cameraPanel =
+    document.getElementById(
+        "cameraPanel"
+    );
+
+
+const cameraVideo =
+    document.getElementById(
+        "cameraVideo"
+    );
+
+
+const cameraCanvas =
+    document.getElementById(
+        "cameraCanvas"
+    );
+
+
+const takeButton =
+    document.getElementById(
+        "takeButton"
+    );
+
+
+const closeButton =
+    document.getElementById(
+        "closeButton"
+    );
+
+
+let cameraStream = null;
+
+
+/* ==================================================
+   カメラ開始
+================================================== */
+
+async function startCamera() {
+
+    try {
+
+        if (
+            !navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia
+        ) {
+
+            throw new Error(
+                "この環境ではサイト内カメラを使用できません。"
+            );
+
+        }
+
+
+        cameraStream =
+            await navigator.mediaDevices.getUserMedia({
+
+                video: {
+
+                    facingMode: {
+                        ideal:
+                            "environment"
+                    },
+
+                    width: {
+                        ideal: 1920
+                    },
+
+                    height: {
+                        ideal: 1080
+                    }
+
+                },
+
+                audio: false
+
+            });
+
+
+        cameraVideo.srcObject =
+            cameraStream;
+
+
+        cameraPanel.style.display =
+            "block";
+
+
+        await cameraVideo.play();
+
+
+    } catch (error) {
+
+        console.error(
+            "Camera error:",
+            error
+        );
+
+
+        /*
+           サイト内カメラが使えない場合は
+           iPhone標準カメラを開く
+        */
+
+        const useNormalCamera =
+            confirm(
+                "サイト内カメラを開けませんでした。\n" +
+                "iPhone標準のカメラを開きますか？"
+            );
+
+
+        if (useNormalCamera) {
+
+            const temp =
+                document.createElement(
+                    "input"
+                );
+
+
+            temp.type =
+                "file";
+
+
+            temp.accept =
+                "image/*";
+
+
+            temp.capture =
+                "environment";
+
+
+            temp.style.display =
+                "none";
+
+
+            document.body.appendChild(
+                temp
+            );
+
+
+            temp.addEventListener(
+                "change",
+                event => {
+
+                    addImages(
+                        event.target.files
+                    );
+
+                    temp.remove();
+
+                }
+            );
+
+
+            temp.click();
+
+        }
+
+    }
+
+}
+
+
+/* ==================================================
+   カメラボタン
+================================================== */
+
+cameraButton.addEventListener(
+    "click",
+    startCamera
+);
+
+
+/* ==================================================
+   撮影
+================================================== */
+
+takeButton.addEventListener(
+    "click",
+    () => {
+
+        if (!cameraStream) {
+
+            return;
+
+        }
+
+
+        if (
+            photos.length >=
+            MAX_IMAGES
+        ) {
+
+            alert(
+                "写真は最大10枚です。"
+            );
+
+            return;
+
+        }
+
+
+        const width =
+            cameraVideo.videoWidth;
+
+
+        const height =
+            cameraVideo.videoHeight;
+
+
+        if (
+            !width ||
+            !height
+        ) {
+
+            status.textContent =
+                "カメラ準備中…";
+
+            return;
+
+        }
+
+
+        cameraCanvas.width =
+            width;
+
+
+        cameraCanvas.height =
+            height;
+
+
+        const ctx =
+            cameraCanvas.getContext(
+                "2d"
+            );
+
+
+        ctx.drawImage(
+            cameraVideo,
+            0,
+            0,
+            width,
+            height
+        );
+
+
+        cameraCanvas.toBlob(
+            blob => {
+
+                if (!blob) {
+
+                    return;
+
+                }
+
+
+                const file =
+                    new File(
+                        [blob],
+                        `camera_${Date.now()}.jpg`,
+                        {
+                            type:
+                                "image/jpeg"
+                        }
+                    );
+
+
+                addImages([
+                    file
+                ]);
+
+
+                /*
+                   カメラは閉じない。
+
+                   連続撮影できる。
+                */
+
+                status.textContent =
+                    `撮影完了 ${photos.length}/10枚`;
+
+            },
+
+            "image/jpeg",
+
+            0.95
+
+        );
+
+    }
+);
+
+
+/* ==================================================
+   カメラ終了
+================================================== */
+
+function stopCamera() {
+
+    if (cameraStream) {
+
+        cameraStream
+        .getTracks()
+        .forEach(
+            track =>
+                track.stop()
+        );
+
+        cameraStream =
+            null;
+
+    }
+
+
+    cameraVideo.srcObject =
+        null;
+
+
+    cameraPanel.style.display =
+        "none";
+
+}
+
+
+closeButton.addEventListener(
+    "click",
+    stopCamera
+);
+
+
+/* ==================================================
+   画像読み込み
+================================================== */
+
+function loadImage(file) {
+
+    return new Promise(
+        (resolve, reject) => {
+
+            const img =
+                new Image();
+
+
+            const url =
+                URL.createObjectURL(
+                    file
+                );
+
+
+            img.onload = () => {
+
+                URL.revokeObjectURL(
+                    url
+                );
+
+                resolve(img);
+
+            };
+
+
+            img.onerror = () => {
+
+                URL.revokeObjectURL(
+                    url
+                );
+
+                reject(
+                    new Error(
+                        "画像を読み込めませんでした: " +
+                        file.name
+                    )
+                );
+
+            };
+
+
+            img.src = url;
+
+        }
+    );
+
+}
+
+
+/* ==================================================
+   OCR用Canvas
+================================================== */
+
+function makeCanvas(
+    img,
+    enhanced = false
+) {
+
+    let width =
+        img.naturalWidth;
+
+
+    let height =
+        img.naturalHeight;
+
+
+    const scale =
+        Math.min(
+            1,
+            MAX_IMAGE_SIZE /
+            Math.max(
+                width,
+                height
+            )
+        );
+
+
+    width =
+        Math.round(
+            width * scale
+        );
+
+
+    height =
+        Math.round(
+            height * scale
+        );
+
+
+    const canvas =
+        document.createElement(
+            "canvas"
+        );
+
+
+    canvas.width =
+        width;
+
+
+    canvas.height =
+        height;
+
+
+    const ctx =
+        canvas.getContext(
+            "2d",
+            {
+                willReadFrequently:
+                    true
+            }
+        );
+
+
+    ctx.drawImage(
+        img,
+        0,
+        0,
+        width,
+        height
+    );
+
+
+    if (!enhanced) {
+
+        return canvas;
+
+    }
+
+
+    /*
+       補正処理
+    */
+
+    const imageData =
+        ctx.getImageData(
+            0,
+            0,
+            width,
+            height
+        );
+
+
+    const data =
+        imageData.data;
+
+
+    for (
+        let i = 0;
+        i < data.length;
+        i += 4
+    ) {
+
+        const r =
+            data[i];
+
+
+        const g =
+            data[i + 1];
+
+
+        const b =
+            data[i + 2];
+
+
+        let gray =
+            0.299 * r +
+            0.587 * g +
+            0.114 * b;
+
+
+        gray =
+            (gray - 128) *
+            1.5 +
+            128;
+
+
+        gray =
+            Math.max(
+                0,
+                Math.min(
+                    255,
+                    gray
+                )
+            );
+
+
+        data[i] =
+            gray;
+
+
+        data[i + 1] =
+            gray;
+
+
+        data[i + 2] =
+            gray;
+
+    }
+
+
+    ctx.putImageData(
+        imageData,
+        0,
+        0
+    );
+
+
+    return canvas;
+
+}
+
+
+/* ==================================================
+   数字補正
+================================================== */
+
+function normalizeNumber(text) {
+
+    if (!text) {
+
+        return "";
+
+    }
+
+
+    let s =
+        text
+        .toUpperCase()
+        .replace(
+            /\s/g,
+            ""
+        );
+
+
+    /*
+       OCRの誤認識補正
+    */
+
+    s =
+        s
+        .replace(/O/g, "0")
+        .replace(/Q/g, "0")
+        .replace(/D/g, "0")
+        .replace(/I/g, "1")
+        .replace(/L/g, "1")
+        .replace(/Z/g, "2")
+        .replace(/S/g, "5")
+        .replace(/G/g, "6")
+        .replace(/T/g, "7")
+        .replace(/B/g, "8");
+
+
+    if (
+        /^\d{3}$/.test(s)
+    ) {
+
+        return s;
+
+    }
+
+
+    return "";
+
+}
+
+
+/* ==================================================
+   OCR単語
+================================================== */
+
+function extractWords(data) {
+
+    const words = [];
+
+
+    if (
+        Array.isArray(
+            data.words
+        )
+    ) {
+
+        for (
+            const w
+            of data.words
+        ) {
+
+            if (!w.text) {
+                continue;
+            }
+
+
+            if (!w.bbox) {
+                continue;
+            }
+
+
+            words.push({
+
+                text:
+                    w.text.trim(),
+
+                x1:
+                    w.bbox.x0,
+
+                y1:
+                    w.bbox.y0,
+
+                x2:
+                    w.bbox.x1,
+
+                y2:
+                    w.bbox.y1,
+
+                confidence:
+                    Number(
+                        w.confidence ||
+                        0
+                    )
+
+            });
+
+        }
+
+    }
+
+
+    return words;
+
+}
+
+
+/* ==================================================
+   OCR解析
+================================================== */
+
+function parseOCR(
+    data,
+    imageIndex
+) {
+
+    const words =
+        extractWords(data);
+
+
+    const numbers = [];
+
+    const letters = [];
+
+
+    for (
+        const word
+        of words
+    ) {
+
+        const raw =
+            word.text
+            .toUpperCase()
+            .replace(
+                /[^A-Z0-9]/g,
+                ""
+            );
+
+
+        if (!raw) {
+
+            continue;
+
+        }
+
+
+        /*
+           数字
+        */
+
+        const number =
+            normalizeNumber(
+                raw
+            );
+
+
+        if (
+            number &&
+            word.confidence >= 20
+        ) {
+
+            numbers.push({
+
+                value:
+                    number,
+
+                x1:
+                    word.x1,
+
+                y1:
+                    word.y1,
+
+                x2:
+                    word.x2,
+
+                y2:
+                    word.y2,
+
+                cx:
+                    (
+                        word.x1 +
+                        word.x2
+                    ) / 2,
+
+                cy:
+                    (
+                        word.y1 +
+                        word.y2
+                    ) / 2,
+
+                width:
+                    word.x2 -
+                    word.x1,
+
+                height:
+                    word.y2 -
+                    word.y1,
+
+                confidence:
+                    word.confidence,
+
+                imageIndex
+
+            });
+
+        }
+
+
+        /*
+           アルファベット
+        */
+
+        if (
+            /^[A-Z]$/.test(raw) &&
+            word.confidence >= 15
+        ) {
+
+            letters.push({
+
+                value:
+                    raw,
+
+                x1:
+                    word.x1,
+
+                y1:
+                    word.y1,
+
+                x2:
+                    word.x2,
+
+                y2:
+                    word.y2,
+
+                cx:
+                    (
+                        word.x1 +
+                        word.x2
+                    ) / 2,
+
+                cy:
+                    (
+                        word.y1 +
+                        word.y2
+                    ) / 2,
+
+                width:
+                    word.x2 -
+                    word.x1,
+
+                height:
+                    word.y2 -
+                    word.y1,
+
+                confidence:
+                    word.confidence,
+
+                imageIndex
+
+            });
+
+        }
+
+    }
+
+
+    return {
+        numbers,
+        letters
+    };
+
+}
+
+
+/* ==================================================
+   数字の真下の文字
+================================================== */
+
+function findLetter(
+    number,
+    letters
+) {
+
+    const candidates = [];
+
+
+    for (
+        const letter
+        of letters
+    ) {
+
+        /*
+           数字より下
+        */
+
+        if (
+            letter.cy <=
+            number.cy
+        ) {
+
+            continue;
+
+        }
+
+
+        const verticalDistance =
+            letter.cy -
+            number.cy;
+
+
+        const maxDistance =
+            number.height *
+            MAX_VERTICAL_DISTANCE_RATIO;
+
+
+        if (
+            verticalDistance >
+            maxDistance
+        ) {
+
+            continue;
+
+        }
+
+
+        /*
+           横方向
+        */
+
+        const xDistance =
+            Math.abs(
+                letter.cx -
+                number.cx
+            );
+
+
+        const tolerance =
+            Math.max(
+
+                number.width *
+                X_TOLERANCE_RATIO,
+
+                letter.width *
+                0.45
+
+            );
+
+
+        if (
+            xDistance >
+            tolerance
+        ) {
+
+            continue;
+
+        }
+
+
+        /*
+           スコア
+
+           横ズレを最重要。
+        */
+
+        const xScore =
+            xDistance /
+            Math.max(
+                tolerance,
+                1
+            );
+
+
+        const yScore =
+            verticalDistance /
+            Math.max(
+                number.height,
+                1
+            );
+
+
+        const score =
+            xScore * 100 +
+            yScore * 8 -
+            letter.confidence * 0.15;
+
+
+        candidates.push({
+
+            letter:
+                letter,
+
+            score:
+                score
+
+        });
+
+    }
+
+
+    if (
+        candidates.length === 0
+    ) {
+
+        return null;
+
+    }
+
+
+    candidates.sort(
+        (a, b) =>
+            a.score -
+            b.score
+    );
+
+
+    return candidates[0].letter;
+
+}
+
+
+/* ==================================================
+   OCR Worker
+================================================== */
+
+let worker = null;
+
+
+async function getOCRWorker() {
+
+    if (worker) {
+
+        return worker;
+
+    }
+
+
+    status.textContent =
+        "OCRエンジンを読み込んでいます…";
+
+
+    worker =
+        await Tesseract.createWorker(
+            "eng",
+            1
+        );
+
+
+    await worker.setParameters({
+
+        tessedit_char_whitelist:
+            "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+
+        preserve_interword_spaces:
+            "1",
+
+        tessedit_pageseg_mode:
+            "11"
+
+    });
+
+
+    return worker;
+
+}
+
+
+/* ==================================================
+   OCR実行
+================================================== */
+
+async function recognize(
+    img,
+    imageIndex,
+    enhanced = false
+) {
+
+    const canvas =
+        makeCanvas(
+            img,
+            enhanced
+        );
+
+
+    const result =
+        await worker.recognize(
+            canvas
+        );
+
+
+    return parseOCR(
+        result.data,
+        imageIndex
+    );
+
+}
+
+
+/* ==================================================
+   検索開始
+================================================== */
+
+searchButton.addEventListener(
+    "click",
+    async () => {
+
+        /*
+           ここが今回の重要部分。
+
+           ボタンを押した瞬間に
+           ちゃんと処理開始する。
+        */
+
+        console.log(
+            "検索開始"
+        );
+
+
+        /* --------------------------------
+           数字取得
+        -------------------------------- */
+
+        const targets =
+            targetInputs
+            .map(
+                input =>
+                    input.value.trim()
+            )
+            .filter(
+                value =>
+                    /^\d{3}$/.test(
+                        value
+                    )
+            );
+
+
+        if (
+            targets.length === 0
+        ) {
+
+            alert(
+                "3桁の数字を1つ以上入力してください。"
+            );
+
+            return;
+
+        }
+
+
+        /* --------------------------------
+           写真確認
+        -------------------------------- */
+
+        if (
+            photos.length === 0
+        ) {
+
+            alert(
+                "写真を1枚以上追加してください。"
+            );
+
+            return;
+
+        }
+
+
+        /*
+           重複数字を削除
+        */
+
+        const uniqueTargets =
+            [
+                ...new Set(
+                    targets
+                )
+            ];
+
+
+        /*
+           ボタン停止
+        */
+
+        searchButton.disabled =
+            true;
+
+
+        progress.style.width =
+            "0%";
+
+
+        results.innerHTML =
+            "";
+
+
+        try {
+
+            /* ============================
+               OCR起動
+            ============================ */
+
+            await getOCRWorker();
+
+
+            /*
+               結果保存
+            */
+
+            const resultMap =
+                {};
+
+
+            uniqueTargets.forEach(
+                target => {
+
+                    resultMap[target] =
+                        [];
+
+                }
+            );
+
+
+            /* ============================
+               写真を1枚ずつ解析
+            ============================ */
+
+            for (
+                let i = 0;
+                i < photos.length;
+                i++
+            ) {
+
+                status.textContent =
+                    `写真 ${i + 1}/${photos.length} を解析中…`;
+
+
+                progress.style.width =
+                    (
+                        i /
+                        photos.length *
+                        100
+                    ) + "%";
+
+
+                const img =
+                    await loadImage(
+                        photos[i].file
+                    );
+
+
+                /*
+                   通常OCR
+                */
+
+                let detected =
+                    await recognize(
+                        img,
+                        i,
+                        false
+                    );
+
+
+                /*
+                   各数字を探す
+                */
+
+                for (
+                    const number
+                    of detected.numbers
+                ) {
+
+                    if (
+                        !uniqueTargets.includes(
+                            number.value
+                        )
+                    ) {
+
+                        continue;
+
+                    }
+
+
+                    const letter =
+                        findLetter(
+                            number,
+                            detected.letters
+                        );
+
+
+                    if (letter) {
+
+                        const xDistance =
+                            Math.abs(
+                                letter.cx -
+                                number.cx
+                            );
+
+
+                        resultMap[
+                            number.value
+                        ].push({
+
+                            letter:
+                                letter.value,
+
+                            score:
+                                xDistance,
+
+                            image:
+                                i + 1,
+
+                            confidence:
+                                letter.confidence
+
+                        });
+
+                    }
+
+                }
+
+
+                /*
+                   まだ見つかっていない数字だけ
+                   高精度OCR
+                */
+
+                const missing =
+                    uniqueTargets.filter(
+                        target =>
+                            resultMap[
+                                target
+                            ].length === 0
+                    );
+
+
+                if (
+                    missing.length > 0
+                ) {
+
+                    status.textContent =
+                        `写真 ${i + 1} を高精度解析中…`;
+
+
+                    detected =
+                        await recognize(
+                            img,
+                            i,
+                            true
+                        );
+
+
+                    for (
+                        const number
+                        of detected.numbers
+                    ) {
+
+                        if (
+                            !missing.includes(
+                                number.value
+                            )
+                        ) {
+
+                            continue;
+
+                        }
+
+
+                        const letter =
+                            findLetter(
+                                number,
+                                detected.letters
+                            );
+
+
+                        if (letter) {
+
+                            const xDistance =
+                                Math.abs(
+                                    letter.cx -
+                                    number.cx
+                                );
+
+
+                            resultMap[
+                                number.value
+                            ].push({
+
+                                letter:
+                                    letter.value,
+
+                                score:
+                                    xDistance,
+
+                                image:
+                                    i + 1,
+
+                                confidence:
+                                    letter.confidence
+
+                            });
+
+                        }
+
+                    }
+
+                }
+
+
+                progress.style.width =
+                    (
+                        (i + 1) /
+                        photos.length *
+                        100
+                    ) + "%";
+
+            }
+
+
+            /* ============================
+               結果表示
+            ============================ */
+
+            results.innerHTML =
+                "";
+
+
+            for (
+                const target
+                of uniqueTargets
+            ) {
+
+                const box =
+                    document.createElement(
+                        "div"
+                    );
+
+
+                box.className =
+                    "result";
+
+
+                const candidates =
+                    resultMap[
+                        target
+                    ] || [];
+
+
+                /*
+                   見つからない
+                */
+
+                if (
+                    candidates.length === 0
+                ) {
+
+                    box.innerHTML = `
+
+                        <div class="result-number">
+                            ${target}
+                        </div>
+
+                        <div class="not-found">
+                            見つかりませんでした
+                        </div>
+
+                    `;
+
+                }
+
+                /*
+                   見つかった
+                */
+
+                else {
+
+                    /*
+                       一番真下に近い候補
+                    */
+
+                    candidates.sort(
+                        (a, b) =>
+                            a.score -
+                            b.score
+                    );
+
+
+                    const best =
+                        candidates[0];
+
+
+                    box.innerHTML = `
+
+                        <div>
+
+                            <span
+                                class="result-number">
+
+                                ${target}
+
+                            </span>
+
+
+                            <span
+                                class="arrow">
+
+                                ↓
+
+                            </span>
+
+
+                            <span
+                                class="result-letter">
+
+                                ${best.letter}
+
+                            </span>
+
+                        </div>
+
+
+                        <div class="small">
+
+                            写真 ${best.image}
+                            ・真下の位置から判定
+
+                        </div>
+
+                    `;
+
+                }
+
+
+                results.appendChild(
+                    box
+                );
+
+            }
+
+
+            status.textContent =
+                "✅ 検索完了！";
+
+
+        }
+
+        catch (error) {
+
+            console.error(
+                error
+            );
+
+
+            status.textContent =
+                "❌ エラーが発生しました";
+
+
+            results.innerHTML = `
+
+                <div class="error">
+
+                    <strong>
+                        エラー内容
+                    </strong>
+
+                    <br><br>
+
+                    ${escapeHTML(
+                        error.message ||
+                        String(error)
+                    )}
+
+                </div>
+
+            `;
+
+        }
+
+
+        finally {
+
+            searchButton.disabled =
+                false;
+
+        }
+
+    }
+);
+
+
+/* ==================================================
+   HTMLエスケープ
+================================================== */
+
+function escapeHTML(text) {
+
+    return String(text)
+        .replace(
+            /&/g,
+            "&amp;"
+        )
+        .replace(
+            /</g,
+            "&lt;"
+        )
+        .replace(
+            />/g,
+            "&gt;"
+        )
+        .replace(
+            /"/g,
+            "&quot;"
+        )
+        .replace(
+            /'/g,
+            "&#039;"
+        );
+
+}
+
+
+/* ==================================================
+   ページ終了
+================================================== */
+
+window.addEventListener(
+    "pagehide",
+    () => {
+
+        stopCamera();
+
+    }
+);
+
+</script>
+
+</body>
+</html>
